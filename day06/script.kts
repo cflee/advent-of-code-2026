@@ -57,9 +57,13 @@ fun part1(input: List<String>): Int {
         val cur = queue.removeFirst()
         val left = grid.get(Point(cur.x - 1, cur.y))
         val up = grid.get(Point(cur.x, cur.y - 1))
-        val filtered = (if (left == null) {
+        // detect out of bounds cases
+        if (cur.y != 0 && cur.x != 0 && (left == null || up == null)) {
+            continue
+        }
+        val filtered = (if (cur.x == 0) {
             adjs[up]!!
-        } else if (up == null) {
+        } else if (cur.y == 0) {
             adjs[left]!!
         } else {
             adjs[up]!!.intersect(adjs[left]!!)
@@ -115,9 +119,13 @@ fun part2(input: List<String>, targets: List<Point>, targetID: Int): Point {
             val cur = queue.removeFirst()
             val left = grid.get(Point(cur.x - 1, cur.y))
             val up = grid.get(Point(cur.x, cur.y - 1))
-            val filtered = (if (left == null) {
+            // detect out of bounds cases
+            if (cur.y != 0 && cur.x != 0 && (left == null || up == null)) {
+                continue
+            }
+            val filtered = (if (cur.x == 0) {
                 adjs[up]!!
-            } else if (up == null) {
+            } else if (cur.y == 0) {
                 adjs[left]!!
             } else {
                 adjs[up]!!.intersect(adjs[left]!!)
@@ -143,41 +151,27 @@ fun part2(input: List<String>, targets: List<Point>, targetID: Int): Point {
         return grid
     }
 
-    fun getLights(grid: Map<Point, Int>): List<Pair<Int, Point>> {
-        return grid.entries.filter {
-            when (it.value) {
-                1 -> true
-                2 -> true
-                3 -> true
-                targetID -> true
-                else -> false
-            }
-        }.map {
-            it.value to it.key
-        }.sortedBy { it.first }
-    }
-
-    fun transformLights(lights: List<Pair<Int, Point>>, target: Point): List<Pair<Int, Point>> {
-        val light1 = lights.first { it.first == 1 }.second
+    fun transformLights(grid: Map<Point, Int>, target: Point): Map<Int, Point> {
+        val light1 = grid.entries.firstOrNull { it.value == 1 }!!.key
         val xDiff = light1.x - target.x
         val yDiff = light1.y - target.y
-        return lights.map { light ->
-            light.first to Point(light.second.x - xDiff, light.second.y - yDiff)
-        }
+        return grid.entries.map { (p, id) ->
+            id to Point(p.x - xDiff, p.y - yDiff)
+        }.toMap()
     }
 
     val corners = adjs.entries.filter { it.value.size <= 2 }.map { it.key }
-    val candidates = mutableListOf<List<Pair<Int, Point>>>()
+    val candidates = mutableListOf<Map<Int, Point>>()
     for (corner in corners) {
         val startingTwo = adjs[corner]!!.toList()
         val grid1 = process(corner, startingTwo[0], startingTwo[1])
         val grid2 = process(corner, startingTwo[1], startingTwo[0])
-        candidates.add(transformLights(getLights(grid1), targets[0]))
-        candidates.add(transformLights(getLights(grid2), targets[0]))
+        candidates.add(transformLights(grid1, targets[0]))
+        candidates.add(transformLights(grid2, targets[0]))
     }
     return candidates.first { cand ->
-        cand[1].second == targets[1] && cand[2].second == targets[2]
-    }.first { it.first == targetID }.second
+        cand.get(2)!! == targets[1] && cand.get(3)!! == targets[2]
+    }.get(targetID)!!
 }
 
 val testInput = readInput("test")
