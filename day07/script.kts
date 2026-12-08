@@ -62,12 +62,17 @@ fun parseInput(lines: List<String>): Map<String, Set<Instruction>> {
 
 fun part1(input: List<String>): Point {
     val instructions = parseInput(input)
+    val visited = mutableSetOf<String>()
+    fun notVisited(name: String) = !visited.contains(name)
     fun resolve(name: String): Point {
+        visited.add(name)
         val cur = instructions[name]!!.first()
-        return when (cur) {
+        val result = when (cur) {
             is AbsoluteInstruction -> cur.pos
-            is RelativeInstruction -> resolve(cur.start) + cur.diff
-            is BetweenInstruction -> {
+            is RelativeInstruction if notVisited(cur.start) -> {
+                resolve(cur.start) + cur.diff
+            }
+            is BetweenInstruction if notVisited(cur.i1) && notVisited(cur.i2) -> {
                 val v1 = resolve(cur.i1)
                 val v2 = resolve(cur.i2)
                 val diff = v2 - v1
@@ -75,6 +80,8 @@ fun part1(input: List<String>): Point {
             }
             else -> Point(0, 0)
         }
+        visited.remove(name)
+        return result
     }
     return resolve("SHOVEL")
 }
