@@ -25,32 +25,34 @@ class BetweenInstruction(val i1: String, val i2: String) : Instruction {
     override fun toString() = "Between{$i1,$i2}"
 }
 
-fun parseInput(lines: List<String>): Map<String, Instruction> {
-    val absoluteRegex = Regex("(\\w+) is at (\\d+),(\\d+)")
-    val betweenRegex = Regex("(\\w+) is between (\\w+) and (\\w+)")
-    val relativeRegex = Regex("(\\w+) is ([0-9+-]+),([0-9+-]+) from (\\w+)")
-    val instrs = mutableMapOf<String, Instruction>()
+val absoluteRegex = Regex("(\\w+) is at (\\d+),(\\d+)")
+val betweenRegex = Regex("(\\w+) is between (\\w+) and (\\w+)")
+val relativeRegex = Regex("(\\w+) is ([0-9+-]+),([0-9+-]+) from (\\w+)")
+
+fun parseInput(lines: List<String>): Map<String, Set<Instruction>> {
+    val instrs = mutableMapOf<String, MutableSet<Instruction>>()
+    fun getSet(name: String) = instrs.getOrPut(name) { mutableSetOf() }
     lines.forEach { line ->
         val absoluteResult = absoluteRegex.find(line)
         if (absoluteResult != null) {
-            instrs[absoluteResult.groups[1]!!.value] = AbsoluteInstruction(
+            getSet(absoluteResult.groups[1]!!.value).add(AbsoluteInstruction(
                 Point(absoluteResult.groups[2]!!.value.toInt(), absoluteResult.groups[3]!!.value.toInt())
-            )
+            ))
             return@forEach
         }
         val betweenResult = betweenRegex.find(line)
         if (betweenResult != null) {
-            instrs[betweenResult.groups[1]!!.value] = BetweenInstruction(
+            getSet(betweenResult.groups[1]!!.value).add(BetweenInstruction(
                 betweenResult.groups[2]!!.value, betweenResult.groups[3]!!.value
-            )
+            ))
             return@forEach
         }
         val relativeResult = relativeRegex.find(line)
         if (relativeResult != null) {
-            instrs[relativeResult.groups[1]!!.value] = RelativeInstruction(
+            getSet(relativeResult.groups[1]!!.value).add(RelativeInstruction(
                 relativeResult.groups[4]!!.value, 
                 Point(relativeResult.groups[2]!!.value.toInt(), relativeResult.groups[3]!!.value.toInt())
-            )
+            ))
             return@forEach
         }
         println("could not match for: $line")
@@ -61,7 +63,7 @@ fun parseInput(lines: List<String>): Map<String, Instruction> {
 fun part1(input: List<String>): Point {
     val instructions = parseInput(input)
     fun resolve(name: String): Point {
-        val cur = instructions[name]!!
+        val cur = instructions[name]!!.first()
         return when (cur) {
             is AbsoluteInstruction -> cur.pos
             is RelativeInstruction -> resolve(cur.start) + cur.diff
